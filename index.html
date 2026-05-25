@@ -1,0 +1,2345 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Обзор сделки · М2</title>
+  <style>
+    :root {
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, monospace;
+      --bg: #f5f6f8;
+      --surface: #fff;
+      --subtle: #f9fafb;
+      --line: #e4e7ec;
+      --text: #101828;
+      --muted: #475467;
+      --faint: #98a2b3;
+      --accent: #175cd3;
+      --accent-soft: #eff4ff;
+      --ok: #067647;
+      --ok-bg: #ecfdf3;
+      --warn: #b54708;
+      --warn-bg: #fffaeb;
+      --err: #d92d20;
+      --err-bg: #fef3f2;
+      --r: 10px;
+      --drawer: 340px;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { font-size: 14px; -webkit-font-smoothing: antialiased; }
+    body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text); line-height: 1.45; }
+
+    .nav {
+      height: 44px; padding: 0 24px;
+      display: flex; align-items: center; gap: 16px;
+      background: var(--surface); border-bottom: 1px solid var(--line);
+    }
+    .logo-m2 {
+      display: inline-flex;
+      align-items: center;
+      text-decoration: none;
+      color: inherit;
+    }
+    .logo-m2-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 36px;
+      height: 28px;
+      padding: 0 8px;
+      background: var(--text);
+      color: #fff;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      line-height: 1;
+    }
+    .nav .spacer { flex: 1; }
+    .nav a { font-size: 13px; color: var(--muted); text-decoration: none; }
+    .nav a.nav-deals-link.is-active { color: var(--text); font-weight: 600; }
+
+    .app-shell {
+      display: flex;
+      min-height: calc(100vh - 44px);
+      align-items: stretch;
+    }
+    .deal-nav {
+      width: 200px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--line);
+      padding: 16px 10px 24px;
+      position: sticky;
+      top: 44px;
+      align-self: flex-start;
+      height: calc(100vh - 44px);
+      overflow-y: auto;
+    }
+    .deal-nav a {
+      display: block;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      text-decoration: none;
+      border: 1px solid transparent;
+      margin-bottom: 2px;
+    }
+    .deal-nav a:hover { background: var(--subtle); color: var(--text); }
+    .deal-nav a.is-active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+      border-color: #b2ccff;
+    }
+    .page {
+      flex: 1;
+      min-width: 0;
+      max-width: 1200px;
+      padding: 16px 24px 40px;
+    }
+
+    .summary {
+      position: sticky; top: 0; z-index: 10;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+    }
+    .summary-head {
+      padding: 12px 16px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      border-bottom: 1px solid var(--line);
+    }
+    .summary-head h1 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.02em; }
+    .summary-meta { font-size: 11px; color: var(--faint); margin-top: 3px; font-family: var(--mono); }
+
+    .pill {
+      font-size: 12px; font-weight: 600;
+      padding: 4px 10px; border-radius: 20px; white-space: nowrap;
+    }
+    .pill-no { background: var(--err-bg); color: var(--err); }
+    .pill-yes { background: var(--ok-bg); color: var(--ok); }
+
+    .summary-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+    }
+    .cell {
+      padding: 10px 14px;
+      border-right: 1px solid var(--line);
+      min-height: 54px;
+    }
+    .cell:last-child { border-right: none; }
+    .cell-k { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--faint); }
+    .cell-v { font-size: 13px; font-weight: 600; margin-top: 4px; line-height: 1.3; }
+    .cell.block { background: var(--err-bg); }
+    .cell.block .cell-v { color: var(--err); font-size: 12px; }
+    .cell.act .cell-v { color: var(--accent); }
+
+    .body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) var(--drawer);
+      gap: 14px;
+      margin-top: 14px;
+      align-items: start;
+      width: 100%;
+    }
+    .main { display: flex; flex-direction: column; gap: 10px; }
+
+    .where-now { padding: 18px 20px; border-color: #b2ccff; }
+    .where-now .card-h { margin-bottom: 12px; }
+    .where-now-stage {
+      margin: 0 0 10px;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.25;
+      color: var(--text);
+    }
+    .where-now-lead {
+      margin: 0 0 16px;
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .agent-todo {
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: #f2f4f7;
+      font-size: 13px;
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .agent-todo-title {
+      margin: 0 0 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .agent-todo ul {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+    }
+    .agent-todo li { margin-bottom: 4px; }
+    .agent-todo li:last-child { margin-bottom: 0; }
+
+    .overview-aside {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: sticky;
+      top: 108px;
+    }
+    .summary-rail {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      padding: 12px 14px;
+    }
+    .sum-row {
+      padding: 8px 0;
+      border-top: 1px solid var(--line);
+    }
+    .sum-row:first-of-type { border-top: none; padding-top: 0; }
+    .sum-row:last-child { padding-bottom: 0; }
+    .sum-row-inline {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .sum-cell { min-width: 0; }
+    .sum-k {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--faint);
+      margin-bottom: 3px;
+    }
+    .sum-v {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.35;
+    }
+    .sum-v.muted { font-size: 12px; font-weight: 500; color: var(--muted); }
+    .sum-v.warn { color: var(--warn); }
+    .sum-v.err { color: var(--err); }
+
+    .overview-aside .side { position: static; top: auto; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      padding: 14px 16px;
+    }
+    .card.hero {
+      border-color: #b2ccff;
+      background: linear-gradient(180deg, var(--accent-soft) 0%, var(--surface) 45%);
+    }
+    .card-h {
+      font-size: 10px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--faint);
+      margin-bottom: 10px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+
+    /* Где сделка · Маршрут (референс) */
+    .route-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 4px;
+    }
+    .route-head .section-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+    .route-head a {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .route-head a:hover { text-decoration: underline; }
+    .route-block .section-title {
+      margin: 0 0 4px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+    .meter {
+      height: 8px;
+      background: var(--line);
+      border-radius: 4px;
+      margin: 10px 0 14px;
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 4px;
+      transition: width 0.2s ease;
+    }
+    .stepper-h {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      font-size: 12px;
+    }
+    .stepper-h li {
+      padding: 4px 10px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: var(--surface);
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .stepper-h .done {
+      background: #d1fae5;
+      border-color: #a7f3d0;
+      color: var(--ok);
+    }
+    .stepper-h .current {
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+      background: var(--surface);
+      box-shadow: 0 0 0 1px var(--accent-soft);
+    }
+    .page-view { display: none; width: 100%; }
+    .page-view.is-active { display: block; }
+    .scenario-only,
+    .signing-page,
+    .reg-page,
+    .deals-page,
+    .participants-page {
+      width: 100%;
+      max-width: none;
+      box-sizing: border-box;
+    }
+    .scenario-only {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .deal-nav-sep { height: 1px; background: var(--line); margin: 10px 8px; }
+    .deal-nav a.nav-muted { opacity: 0.45; pointer-events: none; }
+    .app-shell.in-workspace .deal-nav a.nav-muted { opacity: 1; pointer-events: auto; }
+
+    .deals-page { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
+    .deals-page h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+    .deals-sub { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+    .chip { padding: 6px 12px; border: 1px solid var(--line); border-radius: 99px; background: var(--surface); font: 500 12px/1 var(--sans); color: var(--text); cursor: pointer; }
+    .chip.is-active { background: #101828; color: #fff; border-color: #101828; }
+    .kanban-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .kanban-col { border: 1px dashed var(--line); border-radius: var(--r); padding: 10px 12px; background: var(--surface); min-height: 72px; }
+    .kanban-col h4 { margin: 0 0 8px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--faint); }
+    .mini-card { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin-bottom: 6px; font-size: 12px; font-weight: 500; background: var(--subtle); cursor: pointer; }
+    .mini-card:last-child { margin-bottom: 0; }
+    .mini-card:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .mini-card.is-current { border-color: var(--accent); background: var(--accent-soft); }
+    .deals-table-wrap { overflow-x: auto; }
+    .deals-table { width: 100%; border-collapse: collapse; font-size: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+    .deals-table thead { background: var(--subtle); }
+    .deals-table th { text-align: left; padding: 10px 12px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--faint); border-bottom: 1px solid var(--line); white-space: nowrap; }
+    .deals-table td { padding: 11px 12px; border-bottom: 1px solid var(--line); color: var(--muted); vertical-align: top; }
+    .deals-table tbody tr { cursor: pointer; }
+    .deals-table tbody tr:hover td { background: var(--subtle); }
+    .deals-table tbody tr.is-current td { background: var(--accent-soft); }
+    .deals-table .deal-name { font-weight: 600; color: var(--text); }
+    .deals-table .deal-block { color: var(--err); font-weight: 500; }
+    .deals-table .deal-act { color: var(--accent); font-weight: 500; }
+    .risk-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+    .risk-high { background: var(--err); }
+    .risk-mid { background: var(--warn); }
+    .risk-low { background: var(--ok); }
+    .table-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; font-size: 12px; color: var(--muted); }
+    .table-toolbar select { font: 500 12px/1 var(--sans); padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+
+    .chk-intro { font-size: 12px; color: var(--muted); margin: 0 0 14px; }
+    .chk-group { margin-bottom: 18px; }
+    .chk-group:last-child { margin-bottom: 0; }
+    .chk-group-h {
+      font-size: 12px; font-weight: 600;
+      color: var(--text);
+      margin: 0 0 8px;
+      padding: 6px 10px;
+      background: var(--subtle);
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .chk-group-h .grp-pill {
+      font-size: 10px; font-weight: 600;
+      padding: 2px 8px; border-radius: 12px;
+    }
+    .grp-done { background: var(--ok-bg); color: var(--ok); }
+    .grp-cur { background: var(--accent-soft); color: var(--accent); }
+    .grp-pend { background: var(--subtle); color: var(--faint); }
+
+    .chk-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .chk-table th {
+      text-align: left;
+      font-size: 10px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.04em;
+      color: var(--faint);
+      padding: 6px 10px 8px;
+      border-bottom: 1px solid var(--line);
+    }
+    .chk-table td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+      color: var(--muted);
+    }
+    .chk-table tr:last-child td { border-bottom: none; }
+    .chk-table .item-name { font-weight: 500; color: var(--text); }
+    .chk-mark {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 20px; height: 20px; border-radius: 50%;
+      font-size: 11px; font-weight: 700;
+    }
+    .chk-mark.done { background: var(--ok-bg); color: var(--ok); }
+    .chk-mark.cur { background: var(--accent-soft); color: var(--accent); }
+    .chk-mark.block { background: var(--err-bg); color: var(--err); }
+    .chk-mark.pend { background: var(--subtle); color: var(--faint); }
+    .chk-status { font-weight: 600; white-space: nowrap; }
+    .chk-status.s-done { color: var(--ok); }
+    .chk-status.s-cur { color: var(--accent); }
+    .chk-status.s-block { color: var(--err); }
+    .chk-status.s-pend { color: var(--faint); }
+    .chk-stop { color: var(--err); font-size: 11px; }
+    .chk-date { font-family: var(--mono); font-size: 11px; color: var(--faint); white-space: nowrap; }
+
+    .page-placeholder {
+      margin-top: 14px;
+      padding: 32px 24px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .note { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
+
+    .hero-title { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 8px; }
+    .box { font-size: 12px; color: var(--muted); padding: 8px 10px; background: var(--subtle); border-radius: 6px; margin-bottom: 12px; }
+    .box b { color: var(--text); }
+
+    .btn {
+      display: inline-flex; align-items: center;
+      padding: 8px 14px; font: 500 13px/1 var(--sans);
+      border-radius: 8px; border: none; cursor: pointer;
+    }
+    .btn-p { background: var(--accent); color: #fff; }
+    .btn-g { background: none; color: var(--muted); margin-left: 8px; }
+    .link {
+      font-size: 12px; font-weight: 500; color: var(--accent);
+      background: none; border: none; cursor: pointer; padding: 0; font-family: inherit;
+    }
+
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .pay {
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+    .pay.on { border-color: var(--accent); background: var(--accent-soft); }
+    .pay h4 { margin: 0 0 3px; font-size: 13px; font-weight: 600; }
+    .pay p { margin: 0; font-size: 12px; color: var(--muted); }
+
+    .wire-label {
+      font-size: 10px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--faint);
+      margin: 0 0 4px;
+    }
+    .wire-caption { font-size: 12px; color: var(--muted); margin: 0 0 12px; }
+    .party-compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .party-box {
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--subtle);
+    }
+    .party-box .party-role {
+      font-size: 10px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.04em;
+      color: var(--faint);
+      margin-bottom: 6px;
+    }
+    .party-box p { margin: 0; font-size: 13px; color: var(--text); line-height: 1.4; }
+    .party-box.buyer { border-color: #b2ccff; background: var(--accent-soft); }
+    .party-box.seller { border-color: #fecaca; background: var(--err-bg); }
+    .aggregator-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .aggregator-tile {
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 12px;
+      background: var(--surface);
+    }
+    .aggregator-tile.is-recommended {
+      border: 1px solid var(--accent);
+      background: var(--accent-soft);
+    }
+    .aggregator-tile h4 {
+      margin: 0 0 6px;
+      font-size: 11px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.03em;
+      color: var(--muted);
+    }
+    .aggregator-tile .tile-body { margin: 0 0 10px; color: var(--muted); line-height: 1.4; }
+    .tile-pill {
+      display: inline-block;
+      font-size: 10px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.04em;
+      padding: 3px 8px; border-radius: 4px;
+    }
+    .tile-pill-rec { background: var(--accent-soft); color: var(--accent); border: 1px solid #b2ccff; }
+    .tile-pill-dispute { background: var(--warn-bg); color: var(--warn); border: 1px solid #fedf89; }
+    .sbr-steps { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+    .sbr-step {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--subtle);
+      font-size: 13px;
+    }
+    .sbr-step.is-current { border-color: var(--accent); background: var(--accent-soft); }
+    .sbr-step.is-done { background: var(--ok-bg); border-color: #a7f3d0; }
+    .sbr-step-num {
+      flex-shrink: 0; width: 24px; height: 24px;
+      border-radius: 50%; border: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; background: var(--surface);
+    }
+    .sbr-step.is-current .sbr-step-num { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .sbr-step.is-done .sbr-step-num { background: var(--ok); color: #fff; border-color: var(--ok); }
+    .sbr-step-body { flex: 1; }
+    .sbr-step-body strong { display: block; margin-bottom: 2px; color: var(--text); }
+    .sbr-step-body span { font-size: 11px; color: var(--faint); font-family: var(--mono); }
+    .risk-list { margin: 0; padding-left: 18px; font-size: 13px; color: var(--muted); }
+    .risk-list li { margin-bottom: 8px; }
+    .risk-list li:last-child { margin-bottom: 0; }
+
+    .human {
+      display: grid; grid-template-columns: 1fr auto;
+      gap: 8px; padding: 9px 0;
+      border-top: 1px solid var(--line);
+      align-items: center;
+    }
+    .human:first-of-type { border-top: none; padding-top: 0; }
+    .human-name { font-size: 13px; font-weight: 500; }
+    .human-sub { font-size: 11px; color: var(--faint); }
+    .tag { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 4px; }
+    .tag-ok { background: var(--ok-bg); color: var(--ok); }
+    .tag-w { background: var(--warn-bg); color: var(--warn); }
+    .tag-e { background: var(--err-bg); color: var(--err); }
+
+    .log { list-style: none; margin: 0; padding: 0; }
+    .log li { font-size: 12px; color: var(--muted); padding: 5px 0; border-top: 1px solid var(--line); }
+    .log li:first-child { border-top: none; }
+    .log time { color: var(--faint); margin-right: 6px; }
+
+    .side {
+      position: sticky; top: 108px;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      overflow: hidden;
+    }
+    .side-body { flex: 1; min-height: 0; }
+    .side-tabs { display: flex; border-bottom: 1px solid var(--line); }
+    .side-tab {
+      flex: 1; padding: 10px 6px; border: none; background: none;
+      font: 500 11px/1.2 var(--sans); color: var(--faint); cursor: pointer;
+      border-bottom: 2px solid transparent; margin-bottom: -1px;
+    }
+    .side-tab.on { color: var(--accent); border-bottom-color: var(--accent); }
+    .side-pane { display: none; padding: 14px 16px; font-size: 13px; color: var(--muted); }
+    .side-pane.on { display: block; }
+    .side-pane h3 { margin: 0 0 8px; font-size: 14px; color: var(--text); }
+    .side-pane ul { margin: 0; padding-left: 18px; }
+    .side-pane li { margin-bottom: 6px; }
+
+    .side-svc {
+      border-top: 1px solid var(--line);
+      padding: 14px 16px;
+      background: var(--subtle);
+    }
+    .side-svc-title {
+      font-size: 10px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--faint);
+      margin-bottom: 10px;
+    }
+    .svc-row { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+    .svc-av {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: var(--accent-soft); color: var(--accent);
+      font-size: 12px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .svc-name { font-size: 14px; font-weight: 600; color: var(--text); }
+    .svc-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .svc-online { color: var(--ok); font-weight: 500; }
+    .svc-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .svc-actions .btn { justify-content: center; font-size: 12px; padding: 8px 10px; width: 100%; }
+    .btn-outline {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--text);
+      text-decoration: none;
+    }
+    .btn-secondary {
+      background: #f2f4f7;
+      border: 1px solid var(--line);
+      color: var(--text);
+    }
+    .btn-chat { background: var(--accent); color: #fff; }
+    .btn-sm { font-size: 12px; padding: 6px 12px; }
+
+    .participants-page {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .participants-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(280px, 320px);
+      gap: 14px;
+      align-items: start;
+    }
+    .participants-section-title {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--faint);
+      margin: 0 0 10px;
+    }
+    .participants-main {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .participant-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .participant-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .participant-ident { min-width: 0; }
+    .participant-head h3 {
+      margin: 0 0 1px;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+    .participant-role { margin: 0; font-size: 11px; color: var(--muted); line-height: 1.3; }
+    .participant-head-side {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .participant-head-side .tag {
+      font-size: 10px;
+      padding: 2px 6px;
+    }
+    .participant-contact {
+      display: flex;
+      gap: 6px;
+    }
+    .p-icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .p-icon-btn:hover {
+      background: var(--subtle);
+      color: var(--text);
+      border-color: #d0d5dd;
+    }
+    .p-icon-btn svg {
+      width: 16px;
+      height: 16px;
+      display: block;
+    }
+    .participant-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .p-badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--subtle);
+      color: var(--muted);
+      border: 1px solid var(--line);
+    }
+    .p-badge-ok { background: var(--subtle); color: var(--text); border-color: var(--line); }
+    .participant-stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px 8px;
+    }
+    .participant-stats.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .pstat-k {
+      font-size: 9px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--faint);
+      margin-bottom: 1px;
+    }
+    .pstat-v {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+      line-height: 1.25;
+    }
+    .pstat-v.warn { color: var(--warn); font-weight: 600; }
+    .pstat-v.bad { color: var(--muted); }
+    .pstat-v.critical { color: var(--err); font-weight: 600; }
+    .participant-note-badge {
+      display: inline-block;
+      max-width: 100%;
+      margin: 0;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1.35;
+      border-radius: 6px;
+      background: var(--subtle);
+      color: var(--muted);
+      border: 1px solid var(--line);
+    }
+    .participant-note-badge.is-critical {
+      background: var(--err-bg);
+      border-color: #fecaca;
+      color: var(--err);
+    }
+    .participants-widget {
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      padding: 14px 16px;
+      background: var(--surface);
+      margin-bottom: 10px;
+    }
+    .participants-widget:last-child { margin-bottom: 0; }
+    .readiness-pct {
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      margin: 0 0 8px;
+      color: var(--text);
+    }
+    .readiness-meter {
+      height: 8px;
+      background: var(--subtle);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+    .readiness-meter-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 99px;
+    }
+    .readiness-caption { margin: 0; font-size: 12px; color: var(--muted); }
+    .video-room-icon {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+    .video-room-desc {
+      margin: 0 0 12px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .video-room-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .video-room-foot {
+      margin: 0;
+      font-size: 11px;
+      color: var(--faint);
+      line-height: 1.4;
+    }
+
+    .signing-page {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .signing-page-head h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .signing-page-head p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .session-banner {
+      border: 1px solid #b2ccff;
+      background: linear-gradient(180deg, var(--accent-soft) 0%, var(--surface) 70%);
+      padding: 16px 18px;
+      border-radius: var(--r);
+    }
+    .session-live {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    .session-live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--err);
+      flex-shrink: 0;
+    }
+    .session-banner-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+    .session-banner h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .session-time {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .session-banner-desc {
+      margin: 0 0 14px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .session-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .signing-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 280px;
+      gap: 14px;
+      align-items: start;
+    }
+    .signing-col { display: flex; flex-direction: column; gap: 10px; }
+    .signing-section-title {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--faint);
+      margin: 0 0 8px;
+      padding: 0 2px;
+    }
+    .doc-card {
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      padding: 14px 16px;
+      background: var(--surface);
+    }
+    .doc-card.is-current {
+      border-color: #b2ccff;
+      background: var(--accent-soft);
+    }
+    .doc-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .doc-card h3 { margin: 0; font-size: 15px; font-weight: 600; }
+    .doc-meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .doc-badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 20px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .doc-badge-cur { background: var(--surface); border: 1px solid var(--accent); color: var(--accent); }
+    .doc-badge-wait { background: var(--subtle); border: 1px solid var(--line); color: var(--muted); }
+    .doc-parties {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      font-size: 12px;
+    }
+    .doc-party-k {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--faint);
+      margin-bottom: 4px;
+    }
+    .doc-party-v.ok { color: var(--ok); font-weight: 600; }
+    .doc-party-v.cur { color: var(--accent); font-weight: 600; }
+    .doc-note {
+      margin: 10px 0 0;
+      font-size: 11px;
+      color: var(--faint);
+      line-height: 1.4;
+    }
+    .room-list { display: flex; flex-direction: column; gap: 0; }
+    .room-person {
+      display: flex;
+      gap: 10px;
+      padding: 10px 0;
+      border-top: 1px solid var(--line);
+      align-items: flex-start;
+    }
+    .room-person:first-child { border-top: none; padding-top: 0; }
+    .room-av {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--subtle);
+      border: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .room-name { font-size: 13px; font-weight: 600; color: var(--text); }
+    .room-role { font-weight: 500; color: var(--muted); }
+    .room-status { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .room-status.ok { color: var(--ok); }
+    .room-status.cur { color: var(--accent); }
+    .progress-steps {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .progress-step {
+      display: flex;
+      gap: 10px;
+      padding: 10px 0;
+      font-size: 12px;
+      position: relative;
+    }
+    .progress-step:not(:last-child)::before {
+      content: "";
+      position: absolute;
+      left: 9px;
+      top: 28px;
+      bottom: -2px;
+      width: 2px;
+      background: var(--line);
+    }
+    .progress-step.is-done:not(:last-child)::before { background: #a7f3d0; }
+    .progress-mark {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      flex-shrink: 0;
+      z-index: 1;
+    }
+    .progress-step.is-done .progress-mark {
+      background: var(--ok-bg);
+      border-color: #a7f3d0;
+      color: var(--ok);
+    }
+    .progress-step.is-current .progress-mark {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .progress-step.is-pend .progress-mark { color: var(--faint); }
+    .progress-step strong {
+      display: block;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 2px;
+    }
+    .progress-step.is-pend strong { color: var(--muted); font-weight: 500; }
+    .progress-step span { color: var(--faint); font-size: 11px; }
+    .progress-step.is-current span { color: var(--accent); font-weight: 600; }
+    .signing-summary-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      padding: 12px 14px;
+    }
+    .signing-summary-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .signing-summary-row:first-child { border-top: none; padding-top: 0; }
+    .signing-summary-k { color: var(--muted); }
+    .signing-summary-v { font-weight: 600; color: var(--text); }
+
+    .reg-page {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .reg-page-head h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .reg-page-head p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+    .reg-status-hero {
+      border-radius: var(--r);
+      padding: 16px 18px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+    }
+    .reg-status-hero.is-warn {
+      border-color: #fedf89;
+      background: var(--warn-bg);
+    }
+    .reg-status-hero.is-ok {
+      border-color: #a7f3d0;
+      background: var(--ok-bg);
+    }
+    .reg-status-eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+    .reg-status-hero.is-warn .reg-status-eyebrow { color: var(--warn); }
+    .reg-status-hero h2 {
+      margin: 0 0 6px;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .reg-status-human {
+      margin: 0 0 14px;
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .reg-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px 16px;
+      margin-bottom: 12px;
+    }
+    .reg-meta-item .reg-meta-k {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--faint);
+      margin-bottom: 3px;
+    }
+    .reg-meta-item .reg-meta-v {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .reg-wait-pill {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 6px;
+    }
+    .reg-wait-pill.action { background: var(--err-bg); color: var(--err); border: 1px solid #fecaca; }
+    .reg-wait-pill.ok-wait { background: var(--ok-bg); color: var(--ok); border: 1px solid #a7f3d0; }
+    .reg-status-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .reg-top-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(200px, 260px);
+      gap: 12px;
+      align-items: stretch;
+    }
+    .reg-status-hero { margin: 0; }
+    .reg-forecast-aside {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .reg-events-col { height: 100%; }
+    .reg-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+    .reg-col { display: flex; flex-direction: column; gap: 10px; }
+    .reg-section-title {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--faint);
+      margin: 0 0 8px;
+    }
+    .pkg-list { display: flex; flex-direction: column; gap: 8px; }
+    .pkg-item {
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--subtle);
+      font-size: 12px;
+    }
+    .pkg-item.is-invalid { border-color: #fecaca; background: var(--err-bg); }
+    .pkg-item-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .pkg-item strong { font-size: 13px; color: var(--text); }
+    .pkg-tag {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+    .pkg-tag-ok { background: var(--ok-bg); color: var(--ok); }
+    .pkg-tag-bad { background: var(--err-bg); color: var(--err); }
+    .pkg-tag-warn { background: var(--warn-bg); color: var(--warn); }
+    .reg-signal-card {
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      padding: 12px 14px;
+      background: var(--surface);
+    }
+    .reg-signal-card h3 {
+      margin: 0 0 8px;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--faint);
+    }
+    .reg-signal-card.is-mini {
+      padding: 10px 12px;
+      flex: 1;
+    }
+    .reg-signal-card.is-mini h3 { margin-bottom: 6px; font-size: 9px; }
+    .reg-signal-card.is-mini .reg-forecast-row { padding: 3px 0; font-size: 11px; }
+    .reg-signal-card.is-mini .reg-forecast-badge {
+      margin-top: 6px;
+      font-size: 10px;
+      padding: 4px 7px;
+      display: block;
+    }
+    .reg-signal-lead {
+      margin: 0 0 8px;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .reg-event-list { list-style: none; margin: 0; padding: 0; }
+    .reg-event-item {
+      display: flex;
+      gap: 8px;
+      padding: 7px 0;
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+    }
+    .reg-event-item:first-child { border-top: none; padding-top: 0; }
+    .reg-event-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      margin-top: 5px; flex-shrink: 0;
+    }
+    .reg-event-dot.hot { background: var(--warn); box-shadow: 0 0 0 2px var(--warn-bg); }
+    .reg-event-dot.risk { background: var(--err); box-shadow: 0 0 0 2px var(--err-bg); }
+    .reg-event-dot.soon { background: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+    .reg-event-dot.pend { background: var(--faint); }
+    .reg-event-body strong {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 1px;
+    }
+    .reg-event-body span { font-size: 11px; color: var(--muted); line-height: 1.35; }
+    .reg-event-when {
+      display: block;
+      font-size: 10px;
+      color: var(--faint);
+      margin-top: 2px;
+    }
+    .reg-forecast-rows { font-size: 12px; }
+    .reg-forecast-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 0;
+      border-top: 1px solid var(--line);
+    }
+    .reg-forecast-row:first-child { border-top: none; padding-top: 0; }
+    .reg-forecast-row .k { color: var(--muted); }
+    .reg-forecast-row .v { font-weight: 600; text-align: right; color: var(--text); }
+    .reg-forecast-badge {
+      display: inline-block;
+      margin-top: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 6px;
+      line-height: 1.3;
+    }
+    .reg-forecast-badge.plan { background: var(--ok-bg); color: var(--ok); border: 1px solid #a7f3d0; }
+    .reg-forecast-badge.risk { background: var(--warn-bg); color: #b45309; border: 1px solid #fedf89; }
+    .reg-forecast-badge.wait { background: var(--subtle); color: var(--muted); border: 1px solid var(--line); }
+    .reg-forecast-badge.expect { background: var(--accent-soft); color: var(--accent); border: 1px solid #b2ccff; }
+    .reg-forecast-note {
+      margin: 6px 0 0;
+      font-size: 10px;
+      color: var(--faint);
+      line-height: 1.35;
+    }
+    @media (max-width: 900px) {
+      .app-shell { flex-direction: column; }
+      .deal-nav {
+        width: 100%;
+        height: auto;
+        position: static;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 10px 16px;
+        border-right: none;
+        border-bottom: 1px solid var(--line);
+      }
+      .deal-nav a { display: inline-block; margin: 0; white-space: nowrap; }
+      .body { grid-template-columns: 1fr; }
+      .summary-row { grid-template-columns: 1fr 1fr; }
+      .row2 { grid-template-columns: 1fr; }
+      .party-compare, .aggregator-grid { grid-template-columns: 1fr; }
+      .kanban-row { grid-template-columns: 1fr; }
+      .signing-layout { grid-template-columns: 1fr; }
+      .doc-parties { grid-template-columns: 1fr; }
+      .reg-top-row, .reg-layout, .reg-meta-grid { grid-template-columns: 1fr; }
+      .participants-layout { grid-template-columns: 1fr; }
+      .participant-stats { grid-template-columns: 1fr 1fr; }
+      .participant-stats.cols-3 { grid-template-columns: 1fr 1fr; }
+      .participant-head { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <a href="#" class="logo-m2" aria-label="М2"><span class="logo-m2-mark">М2</span></a>
+    <a href="#" data-page="deals" class="nav-deals-link">Мои сделки</a>
+    <span class="spacer"></span>
+    <span style="font-size:12px;color:var(--muted)">Е. Морозова · агент</span>
+  </header>
+
+  <div class="app-shell in-workspace" id="app-shell">
+    <nav class="deal-nav" aria-label="Навигация">
+      <a href="#" data-page="overview" class="is-active" aria-current="page">Обзор сделки</a>
+      <a href="#" data-page="participants" class="nav-muted">Участники</a>
+      <a href="#" data-page="payments" class="nav-muted">Расчёты</a>
+      <a href="#" data-page="signing" class="nav-muted">Подписание</a>
+      <a href="#" data-page="registration" class="nav-muted">Регистрация</a>
+      <div class="deal-nav-sep" aria-hidden="true"></div>
+      <a href="#" data-page="scenario" class="nav-muted">Сценарий сделки</a>
+    </nav>
+
+    <div class="page">
+    <header class="summary" id="deal-summary" aria-label="Сводка сделки">
+      <div class="summary-head">
+        <div>
+          <h1>2-комн., 54,2 м² · Хорошёвское ш., 12, к. 1 · Москва</h1>
+          <div class="summary-meta">SD-MSK-2026-08417 · полностью дистанционная сделка</div>
+        </div>
+        <span class="pill pill-no">Не готова к дистанционному подписанию</span>
+      </div>
+      <div class="summary-row">
+        <div class="cell">
+          <div class="cell-k">Этап</div>
+          <div class="cell-v">Идентификация</div>
+        </div>
+        <div class="cell">
+          <div class="cell-k">Следующий этап</div>
+          <div class="cell-v">Договор</div>
+        </div>
+        <div class="cell block">
+          <div class="cell-k">Блокер</div>
+          <div class="cell-v">Нет согласия супруги продавца</div>
+        </div>
+        <div class="cell act">
+          <div class="cell-k">Действие</div>
+          <div class="cell-v">Запросить согласие</div>
+        </div>
+        <div class="cell">
+          <div class="cell-k">Ответственный</div>
+          <div class="cell-v">Морозова Е. · агент</div>
+        </div>
+      </div>
+    </header>
+
+    <div class="page-view" data-view="deals" hidden>
+      <div class="deals-page">
+        <header>
+          <h1>Все сделки</h1>
+        </header>
+        <div class="filters" role="group" aria-label="Быстрые фильтры">
+          <button type="button" class="chip is-active">Все</button>
+          <button type="button" class="chip">Риск срыва</button>
+          <button type="button" class="chip">Ждём сторону</button>
+          <button type="button" class="chip">Дистанционные</button>
+        </div>
+        <div class="kanban-row" aria-label="Сигнальный обзор">
+          <div class="kanban-col">
+            <h4>Риск</h4>
+            <button type="button" class="mini-card is-current" data-open-deal>Хорошёвское 12 · нет согласия супруги</button>
+            <button type="button" class="mini-card" data-open-deal>Невский 88 · нет расчётов</button>
+          </div>
+          <div class="kanban-col">
+            <h4>В работе</h4>
+            <button type="button" class="mini-card" data-open-deal>Литейный 12 · идентификация</button>
+          </div>
+          <div class="kanban-col">
+            <h4>Ожидание</h4>
+            <button type="button" class="mini-card">Московский 5 · ждём участника</button>
+          </div>
+        </div>
+        <section class="card" style="padding:16px">
+          <div class="table-toolbar">
+            <span>Сортировка:</span>
+            <select aria-label="Сортировка"><option>По дедлайну</option><option>По владельцу шага</option><option>По статусу</option></select>
+            <span style="margin-left:8px">Фильтры:</span>
+            <select aria-label="Этап"><option>Все этапы</option><option>Идентификация</option><option>Договор</option></select>
+            <select aria-label="Риск"><option>Любой риск</option><option>Высокий</option></select>
+            <select aria-label="Формат"><option>Дистанционная</option></select>
+          </div>
+          <div class="deals-table-wrap">
+            <table class="deals-table">
+              <thead>
+                <tr>
+                  <th>Сделка</th><th>Этап</th><th>Статус</th><th>Блокер</th><th>Следующее действие</th>
+                  <th>Ответственный</th><th>Дедлайн</th><th>Формат</th><th>Риск</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="is-current" data-open-deal>
+                  <td class="deal-name">Хорошёвское ш., 12 · Москва</td>
+                  <td>Идентификация</td><td>Не готова к подписанию</td>
+                  <td class="deal-block">Нет согласия супруги</td><td class="deal-act">Запросить согласие</td>
+                  <td>Морозова Е.</td><td>18.05.2026</td><td>Дистанционная</td>
+                  <td><span class="risk-dot risk-high"></span>Высокий</td>
+                </tr>
+                <tr data-open-deal>
+                  <td class="deal-name">Невский пр., 88 · СПб</td>
+                  <td>Расчёты</td><td>Спор по способу</td>
+                  <td class="deal-block">Нет расчётов</td><td class="deal-act">Согласовать СБР</td>
+                  <td>Морозова Е.</td><td>24.05.2026</td><td>Дистанционная</td>
+                  <td><span class="risk-dot risk-high"></span>Высокий</td>
+                </tr>
+                <tr data-open-deal>
+                  <td class="deal-name">Литейный пр., 12 · СПб</td>
+                  <td>Идентификация</td><td>В работе</td><td>—</td>
+                  <td class="deal-act">Отправить ссылку ЕСИА</td>
+                  <td>Морозова Е.</td><td>20.05.2026</td><td>Дистанционная</td>
+                  <td><span class="risk-dot risk-mid"></span>Средний</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div class="page-view is-active" data-view="overview">
+    <div class="body">
+      <main class="main">
+        <section class="card route-block" aria-label="Где сделка · Маршрут">
+          <div class="route-head">
+            <h3 class="section-title">Где сделка · Маршрут</h3>
+            <a href="#" data-page="scenario">Открыть весь сценарий сделки</a>
+          </div>
+          <div class="meter" role="progressbar" aria-valuenow="38" aria-valuemin="0" aria-valuemax="100" aria-label="Прогресс по маршруту">
+            <div class="meter-fill" style="width:38%"></div>
+          </div>
+          <ol class="stepper-h">
+            <li class="done">Условия</li>
+            <li class="done">Участники</li>
+            <li class="current" aria-current="step">Идентификация</li>
+            <li>Договор</li>
+            <li>Расчёты</li>
+            <li>Подписание</li>
+            <li>Регистрация</li>
+            <li>Завершено</li>
+          </ol>
+        </section>
+
+        <section class="card where-now" aria-label="Где сейчас">
+          <div class="card-h">Где сейчас</div>
+          <h2 class="where-now-stage">Подготовка к дистанционному подписанию</h2>
+          <p class="where-now-lead">
+            Сделка на этапе идентификации и согласий. ДКП проверен, задаток внесён.
+            Без согласия супруги продавца и удалённой идентификации покупателя в Санкт-Петербурге
+            нельзя открыть слот онлайн-подписания 22 мая и подачу в Росреестр.
+          </p>
+          <div class="agent-todo">
+            <p class="agent-todo-title">Вам нужно сделать</p>
+            <ul>
+              <li>Сейчас: запросить у продавца согласие супруги</li>
+              <li>Отправить покупателю ссылку на идентификацию ЕСИА</li>
+              <li>Уточнить перевод в эскроу до дистанционного подписания</li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="card hero">
+          <div class="card-h">Следующее важное действие</div>
+          <h2 class="hero-title">Отправить продавцу запрос на согласие супруги</h2>
+          <p class="note" style="margin-top:0"><b>Ответственный:</b> Морозова Е. · агент · срок до 18.05.2026, 18:00 · юрист Волков при эскалации</p>
+          <div class="box">
+            <b>Зачем вам:</b> снимает главный стоп перед этапом «Договор».<br />
+            <b>Что откроется:</b> слот дистанционного подписания 22.05 и подача в Росреестр.
+          </div>
+          <button type="button" class="btn btn-p">Отправить в приложение продавцу</button>
+        </section>
+
+        <section class="card">
+          <div class="card-h">Недавние события</div>
+          <ul class="log">
+            <li><time>Сегодня 09:14</time>Блокер после обновления ЕГРН</li>
+            <li><time>Вчера</time>Договор проверен — можно вести к подписанию</li>
+            <li><time>12.05</time>Эскроу для расчётов открыт</li>
+          </ul>
+        </section>
+
+      </main>
+
+      <div class="overview-aside">
+        <section class="summary-rail" aria-label="Краткая сводка">
+          <div class="sum-row">
+            <div class="sum-k">ID сделки</div>
+            <div class="sum-v" style="font-family:var(--mono);font-size:12px">SD-MSK-2026-08417</div>
+          </div>
+          <div class="sum-row sum-row-inline">
+            <div class="sum-cell">
+              <div class="sum-k">Статус</div>
+              <div class="sum-v err">Нужны действия агента</div>
+            </div>
+            <div class="sum-cell">
+              <div class="sum-k">Риск</div>
+              <div class="sum-v err">Высокий</div>
+            </div>
+          </div>
+          <div class="sum-row">
+            <div class="sum-k">Ближайшая дата</div>
+            <div class="sum-v">18 мая 2026</div>
+            <div class="sum-v muted">Запрос согласия супруги · до 18:00</div>
+          </div>
+        </section>
+
+      <aside class="side" aria-label="Детали">
+        <div class="side-body">
+          <div class="side-tabs">
+            <button type="button" class="side-tab on" data-tab="blocker">Блокер</button>
+            <button type="button" class="side-tab" data-tab="pay">Расчёты</button>
+            <button type="button" class="side-tab" data-tab="ready">Подписание</button>
+          </div>
+
+          <div class="side-pane on" data-pane="blocker">
+          <h3>Согласие супруги</h3>
+          <p>Нужно согласие супруги продавца — иначе этап «Договор» не откроется.</p>
+          <ul>
+            <li>Напомните продавцу загрузить скан в приложении</li>
+            <li>Супруга за границей до 20.05 — уточните сроки</li>
+            <li>Если затянется — подключите юриста Волкова (кнопка в чате сервиса)</li>
+          </ul>
+          <button type="button" class="btn btn-secondary" style="width:100%;margin-top:10px">Текст сообщения продавцу</button>
+        </div>
+
+        <div class="side-pane" data-pane="pay">
+          <h3>Сравнение расчётов</h3>
+          <p><b>Выбрано:</b> задаток 1,5 млн ₽ + 20,5 млн ₽ через защищённый эскроу платформы.</p>
+          <ul>
+            <li>Соглашение о задатке подписано электронно 08.05</li>
+            <li>Открыто: перевод в эскроу до дистанционного подписания ДКП</li>
+            <li>Альтернатива «наличные при встрече» — отклонена сторонами</li>
+          </ul>
+          <p style="font-size:12px;margin-top:12px">Уточните у сторон перевод в эскроу до подписания.</p>
+        </div>
+
+        <div class="side-pane" data-pane="ready">
+          <h3>Кого пингуете до 22.05</h3>
+          <p><b>День сделки онлайн</b> — без визитов, всё в приложении</p>
+          <ul>
+            <li><b>Продавец:</b> пуш про ЕСИА и согласие супруги</li>
+            <li><b>Покупатель (СПб, другой город):</b> отправить ссылку на биометрию ЕСИА</li>
+            <li><b>Супруга:</b> напомнить про загрузку скана</li>
+          </ul>
+          <h3 style="margin-top:14px">Статус идентификации</h3>
+          <ul>
+            <li>Продавец — в процессе</li>
+            <li>Покупатель — не начал, в другом городе (ваш приоритет)</li>
+          </ul>
+        </div>
+        </div>
+
+        <div class="side-svc" aria-label="Менеджер сервиса">
+          <div class="side-svc-title">Менеджер сервиса</div>
+          <div class="svc-row">
+            <div class="svc-av" aria-hidden="true">АК</div>
+            <div>
+              <div class="svc-name">Анна Крылова</div>
+              <div class="svc-meta">Сопровождение сделки · <span class="svc-online">на линии</span></div>
+            </div>
+          </div>
+          <div class="svc-actions">
+            <a href="tel:+74951234567" class="btn btn-outline">Позвонить</a>
+            <button type="button" class="btn btn-chat">Написать в чат</button>
+          </div>
+          <p class="note" style="margin:10px 0 0;font-size:11px">Ответ в чате обычно до 5 мин</p>
+        </div>
+      </aside>
+      </div>
+    </div>
+    </div>
+
+    <div class="page-view" data-view="scenario" hidden>
+      <main class="scenario-only">
+        <section class="card route-block" aria-label="Где сделка · Маршрут">
+          <h3 class="section-title">Где сделка · Маршрут</h3>
+          <div class="meter" role="progressbar" aria-valuenow="38" aria-valuemin="0" aria-valuemax="100" aria-label="Прогресс по маршруту">
+            <div class="meter-fill" style="width:38%"></div>
+          </div>
+          <ol class="stepper-h">
+            <li class="done">Условия</li>
+            <li class="done">Участники</li>
+            <li class="current" aria-current="step">Идентификация</li>
+            <li>Договор</li>
+            <li>Расчёты</li>
+            <li>Подписание</li>
+            <li>Регистрация</li>
+            <li>Завершено</li>
+          </ol>
+        </section>
+
+        <section class="card" aria-label="Чеклист дистанционной сделки">
+          <div class="card-h">Сценарий сделки · полный чеклист</div>
+          <p class="chk-intro">Все шаги полностью дистанционной сделки: статус, дата прохождения, ответственный и причина стопа.</p>
+
+          <div class="chk-group">
+            <h4 class="chk-group-h">1. Условия <span class="grp-pill grp-done">Закрыто</span></h4>
+            <table class="chk-table">
+              <thead><tr><th></th><th>Шаг</th><th>Статус</th><th>Дата</th><th>Ответственный</th><th>Причина стопа</th></tr></thead>
+              <tbody>
+                <tr><td><span class="chk-mark done" aria-hidden="true">✓</span></td><td class="item-name">Объект и цена зафиксированы</td><td class="chk-status s-done">Выполнено</td><td class="chk-date">02.05.2026</td><td>Морозова Е. · агент</td><td>—</td></tr>
+                <tr><td><span class="chk-mark done">✓</span></td><td class="item-name">Формат «полностью дистанционная»</td><td class="chk-status s-done">Выполнено</td><td class="chk-date">03.05.2026</td><td>Платформа</td><td>—</td></tr>
+                <tr><td><span class="chk-mark done">✓</span></td><td class="item-name">Согласие на обработку ПДн сторон</td><td class="chk-status s-done">Выполнено</td><td class="chk-date">04.05.2026</td><td>Автоматически</td><td>—</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="chk-group">
+            <h4 class="chk-group-h">2. Участники <span class="grp-pill grp-done">Закрыто</span></h4>
+            <table class="chk-table">
+              <thead><tr><th></th><th>Шаг</th><th>Статус</th><th>Дата</th><th>Ответственный</th><th>Причина стопа</th></tr></thead>
+              <tbody>
+                <tr><td><span class="chk-mark done">✓</span></td><td class="item-name">Продавец подключён к сделке</td><td class="chk-status s-done">Выполнено</td><td class="chk-date">05.05.2026</td><td>Морозова Е. · агент</td><td>—</td></tr>
+                <tr><td><span class="chk-mark done">✓</span></td><td class="item-name">Покупатель подключён к сделке</td><td class="chk-status s-done">Выполнено</td><td class="chk-date">05.05.2026</td><td>Морозова Е. · агент</td><td>—</td></tr>
+                <tr><td><span class="chk-mark done">✓</span></td><td class="item-name">Супруга продавца добавлена</td><td class="chk-status s-done">Выполнено</td><td class="chk-date">06.05.2026</td><td>Морозова Е. · агент</td><td>—</td></tr>
+                <tr><td><span class="chk-mark done">✓</span></td><td class="item-name">Роли и контакты проверены</td><td class="chk-status s-done">Выполнено</td><td class="chk-date">07.05.2026</td><td>Морозова Е. · агент</td><td>—</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="chk-group">
+            <h4 class="chk-group-h">3. Идентификация <span class="grp-pill grp-cur">Текущий этап</span></h4>
+            <table class="chk-table">
+              <thead><tr><th></th><th>Шаг</th><th>Статус</th><th>Дата</th><th>Ответственный</th><th>Причина стопа</th></tr></thead>
+              <tbody>
+                <tr><td><span class="chk-mark cur">!</span></td><td class="item-name">Продавец: УКЭП и удалённая идентификация (ЕСИА)</td><td class="chk-status s-cur">В процессе</td><td class="chk-date">—</td><td>Орлов К. · продавец</td><td>—</td></tr>
+                <tr><td><span class="chk-mark block">!</span></td><td class="item-name">Покупатель: биометрия ЕСИА удалённо (другой город — СПб)</td><td class="chk-status s-block">Стоп</td><td class="chk-date">—</td><td>Морозова Е. · агент</td><td class="chk-stop">Ссылка не отправлена · покупатель в другом городе</td></tr>
+                <tr><td><span class="chk-mark block">!</span></td><td class="item-name">Супруга: согласие и загрузка скана</td><td class="chk-status s-block">Стоп</td><td class="chk-date">—</td><td>Морозова Е. · агент</td><td class="chk-stop">Нет согласия супруги продавца</td></tr>
+                <tr><td><span class="chk-mark done">✓</span></td><td class="item-name">Проверка ЕГРН без новых обременений</td><td class="chk-status s-done">Выполнено</td><td class="chk-date">10.05.2026</td><td>Платформа</td><td>—</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="chk-group">
+            <h4 class="chk-group-h">4. Договор <span class="grp-pill grp-pend">Ожидает</span></h4>
+            <table class="chk-table">
+              <thead><tr><th></th><th>Шаг</th><th>Статус</th><th>Дата</th><th>Ответственный</th><th>Причина стопа</th></tr></thead>
+              <tbody>
+                <tr><td><span class="chk-mark done">✓</span></td><td class="item-name">Черновик ДКП согласован сторонами</td><td class="chk-status s-done">Выполнено</td><td class="chk-date">11.05.2026</td><td>Волков · юрист</td><td>—</td></tr>
+                <tr><td><span class="chk-mark done">✓</span></td><td class="item-name">ПОД/ФТ по участникам</td><td class="chk-status s-done">Выполнено</td><td class="chk-date">12.05.2026</td><td>Платформа</td><td>—</td></tr>
+                <tr><td><span class="chk-mark block">!</span></td><td class="item-name">Условия для перехода к подписанию ДКП</td><td class="chk-status s-block">Стоп</td><td class="chk-date">—</td><td>Морозова Е. · агент</td><td class="chk-stop">Блокирует отсутствие согласия супруги</td></tr>
+                <tr><td><span class="chk-mark pend">○</span></td><td class="item-name">Дистанционное подписание ДКП (УКЭП)</td><td class="chk-status s-pend">Не начато</td><td class="chk-date">22.05.2026</td><td>Все стороны</td><td>—</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="chk-group">
+            <h4 class="chk-group-h">5. Расчёты <span class="grp-pill grp-pend">Ожидает</span></h4>
+            <table class="chk-table">
+              <thead><tr><th></th><th>Шаг</th><th>Статус</th><th>Дата</th><th>Ответственный</th><th>Причина стопа</th></tr></thead>
+              <tbody>
+                <tr><td><span class="chk-mark done">✓</span></td><td class="item-name">Задаток 1,5 млн ₽ внесён</td><td class="chk-status s-done">Выполнено</td><td class="chk-date">08.05.2026</td><td>Степанова Н. · покупатель</td><td>—</td></tr>
+                <tr><td><span class="chk-mark done">✓</span></td><td class="item-name">Эскроу ESC-8841201 открыт</td><td class="chk-status s-done">Выполнено</td><td class="chk-date">12.05.2026</td><td>Платформа</td><td>—</td></tr>
+                <tr><td><span class="chk-mark cur">!</span></td><td class="item-name">Перевод 20,5 млн ₽ в эскроу до подписания</td><td class="chk-status s-cur">В процессе</td><td class="chk-date">—</td><td>Степанова Н. · покупатель</td><td class="chk-stop">Перевод не подтверждён сторонами</td></tr>
+                <tr><td><span class="chk-mark pend">○</span></td><td class="item-name">Сценарий расчётов зафиксирован в пакете</td><td class="chk-status s-pend">Не начато</td><td class="chk-date">—</td><td>Морозова Е. · агент</td><td>—</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="chk-group">
+            <h4 class="chk-group-h">6. Подписание <span class="grp-pill grp-pend">Ожидает</span></h4>
+            <table class="chk-table">
+              <thead><tr><th></th><th>Шаг</th><th>Статус</th><th>Дата</th><th>Ответственный</th><th>Причина стопа</th></tr></thead>
+              <tbody>
+                <tr><td><span class="chk-mark pend">○</span></td><td class="item-name">Слот дистанционного дня сделки 22.05</td><td class="chk-status s-pend">Не начато</td><td class="chk-date">22.05.2026</td><td>Морозова Е. · агент</td><td>—</td></tr>
+                <tr><td><span class="chk-mark pend">○</span></td><td class="item-name">Все участники «зелёные» по идентификации</td><td class="chk-status s-pend">Не начато</td><td class="chk-date">—</td><td>Морозова Е. · агент</td><td class="chk-stop">Зависит от идентификации и согласия супруги</td></tr>
+                <tr><td><span class="chk-mark pend">○</span></td><td class="item-name">Чеклист перед дистанционным подписанием</td><td class="chk-status s-pend">Не начато</td><td class="chk-date">—</td><td>Морозова Е. · агент</td><td>—</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="chk-group">
+            <h4 class="chk-group-h">7. Регистрация <span class="grp-pill grp-pend">Ожидает</span></h4>
+            <table class="chk-table">
+              <thead><tr><th></th><th>Шаг</th><th>Статус</th><th>Дата</th><th>Ответственный</th><th>Причина стопа</th></tr></thead>
+              <tbody>
+                <tr><td><span class="chk-mark pend">○</span></td><td class="item-name">Пакет для онлайн-подачи в Росреестр</td><td class="chk-status s-pend">Не начато</td><td class="chk-date">—</td><td>Платформа</td><td>—</td></tr>
+                <tr><td><span class="chk-mark pend">○</span></td><td class="item-name">Электронная регистрация перехода права</td><td class="chk-status s-pend">Не начато</td><td class="chk-date">—</td><td>Росреестр · онлайн</td><td>—</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="chk-group">
+            <h4 class="chk-group-h">8. Завершено <span class="grp-pill grp-pend">Ожидает</span></h4>
+            <table class="chk-table">
+              <thead><tr><th></th><th>Шаг</th><th>Статус</th><th>Дата</th><th>Ответственный</th><th>Причина стопа</th></tr></thead>
+              <tbody>
+                <tr><td><span class="chk-mark pend">○</span></td><td class="item-name">Выписка ЕГРН на покупателя</td><td class="chk-status s-pend">Не начато</td><td class="chk-date">—</td><td>Платформа</td><td>—</td></tr>
+                <tr><td><span class="chk-mark pend">○</span></td><td class="item-name">Расчёт из эскроу продавцу</td><td class="chk-status s-pend">Не начато</td><td class="chk-date">—</td><td>Платформа</td><td>—</td></tr>
+                <tr><td><span class="chk-mark pend">○</span></td><td class="item-name">Сделка закрыта в CRM</td><td class="chk-status s-pend">Не начато</td><td class="chk-date">—</td><td>Морозова Е. · агент</td><td>—</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div class="page-view" data-view="participants" hidden>
+      <div class="participants-page">
+        <div class="participants-layout">
+          <div class="participants-main">
+            <article class="participant-card">
+              <div class="participant-head">
+                <div class="participant-ident">
+                  <h3>Кирилл Орлов</h3>
+                  <p class="participant-role">Продавец · Москва (UTC+3)</p>
+                </div>
+                <div class="participant-head-side">
+                  <span class="tag tag-w">Нужно действие</span>
+                  <div class="participant-contact">
+                    <button type="button" class="p-icon-btn" aria-label="Позвонить Кириллу Орлову">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
+                    </button>
+                    <button type="button" class="p-icon-btn" aria-label="Написать Кириллу Орлову">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div class="participant-badges">
+                <span class="p-badge p-badge-ok">✓ Согласие на ЭДО</span>
+                <span class="p-badge">KYC: ЕСИА · удалённо</span>
+              </div>
+              <div class="participant-stats">
+                <div>
+                  <div class="pstat-k">Идентификация</div>
+                  <div class="pstat-v warn">В процессе</div>
+                </div>
+                <div>
+                  <div class="pstat-k">УКЭП</div>
+                  <div class="pstat-v warn">В работе</div>
+                </div>
+                <div>
+                  <div class="pstat-k">Расчёты</div>
+                  <div class="pstat-v bad">Не выбраны</div>
+                </div>
+                <div>
+                  <div class="pstat-k">СБР</div>
+                  <div class="pstat-v bad">Не размещены</div>
+                </div>
+              </div>
+              <span class="participant-note-badge">Ждём согласие супруги — без него не откроется дистанционное подписание 22.05</span>
+            </article>
+
+            <article class="participant-card">
+              <div class="participant-head">
+                <div class="participant-ident">
+                  <h3>Наталья Степанова</h3>
+                  <p class="participant-role">Покупатель · Санкт-Петербург · в другом городе (UTC+3)</p>
+                </div>
+                <div class="participant-head-side">
+                  <span class="tag tag-w">Не готов</span>
+                  <div class="participant-contact">
+                    <button type="button" class="p-icon-btn" aria-label="Позвонить Наталье Степановой">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
+                    </button>
+                    <button type="button" class="p-icon-btn" aria-label="Написать Наталье Степановой">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div class="participant-badges">
+                <span class="p-badge p-badge-ok">✓ Согласие на ЭДО</span>
+                <span class="p-badge">KYC: биометрия ЕСИА</span>
+              </div>
+              <div class="participant-stats">
+                <div>
+                  <div class="pstat-k">Идентификация</div>
+                  <div class="pstat-v critical">Не пройдена</div>
+                </div>
+                <div>
+                  <div class="pstat-k">УКЭП</div>
+                  <div class="pstat-v bad">Не готов</div>
+                </div>
+                <div>
+                  <div class="pstat-k">Расчёты</div>
+                  <div class="pstat-v bad">Не выбраны</div>
+                </div>
+                <div>
+                  <div class="pstat-k">СБР</div>
+                  <div class="pstat-v bad">Не размещены</div>
+                </div>
+              </div>
+              <span class="participant-note-badge">Ссылка на идентификацию не отправлена · напомнить покупателю в другом городе</span>
+            </article>
+
+            <article class="participant-card">
+              <div class="participant-head">
+                <div class="participant-ident">
+                  <h3>Ольга Орлова</h3>
+                  <p class="participant-role">Супруга продавца · согласие онлайн</p>
+                </div>
+                <div class="participant-head-side">
+                  <span class="tag tag-e">Критично</span>
+                  <div class="participant-contact">
+                    <button type="button" class="p-icon-btn" aria-label="Позвонить Ольге Орловой">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
+                    </button>
+                    <button type="button" class="p-icon-btn" aria-label="Написать Ольге Орловой">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div class="participant-badges">
+                <span class="p-badge">Согласие на отчуждение</span>
+              </div>
+              <div class="participant-stats cols-3">
+                <div>
+                  <div class="pstat-k">Согласие</div>
+                  <div class="pstat-v critical">Нет</div>
+                </div>
+                <div>
+                  <div class="pstat-k">Документ</div>
+                  <div class="pstat-v warn">Скан не загружен</div>
+                </div>
+                <div>
+                  <div class="pstat-k">Регистрация</div>
+                  <div class="pstat-v bad">Блокер сделки</div>
+                </div>
+              </div>
+              <span class="participant-note-badge is-critical">Критично для этапа «Договор» и Росреестра — запросить загрузку скана в приложении</span>
+            </article>
+          </div>
+
+          <aside class="participants-aside" aria-label="Сводка по участникам">
+            <section class="participants-widget" aria-label="Общая готовность">
+              <h2 class="participants-section-title">Общая готовность</h2>
+              <p class="readiness-pct">29%</p>
+              <div class="readiness-meter" role="progressbar" aria-valuenow="29" aria-valuemin="0" aria-valuemax="100">
+                <div class="readiness-meter-fill" style="width:29%"></div>
+              </div>
+              <p class="readiness-caption">Готово 2 из 7 пунктов · продавец в процессе, покупатель и согласие супруги — стоп</p>
+            </section>
+
+            <section class="participants-widget" aria-label="Видео-комната сделки">
+              <h2 class="participants-section-title">Видео-комната сделки</h2>
+              <div class="video-room-icon" aria-hidden="true">▶</div>
+              <p class="video-room-desc">
+                Постоянная комната для встреч, ID-сессии и подписания. Создана 14 мая.
+                Одна ссылка для покупателя, продавца и менеджера М2 — удобно для дистанционной сделки.
+              </p>
+              <div class="video-room-actions">
+                <button type="button" class="btn btn-p btn-sm">Открыть комнату</button>
+                <button type="button" class="btn btn-secondary btn-sm">Скопировать ссылку</button>
+                <button type="button" class="btn btn-secondary btn-sm">Пригласить</button>
+              </div>
+              <p class="video-room-foot">Сейчас в комнате никого. Последняя сессия — 22 мая (подготовка к дистанционному подписанию).</p>
+            </section>
+          </aside>
+        </div>
+      </div>
+    </div>
+    <div class="page-view" data-view="payments" hidden>
+      <main class="scenario-only">
+        <section class="card">
+          <div class="card-h">Расчёты</div>
+          <p class="note" style="margin-top:0">Задаток 1,5 млн ₽ внесён · 20,5 млн ₽ — эскроу ESC-8841201 · способ не зафиксирован сторонами</p>
+
+          <p class="wire-label">Сравнение позиций</p>
+          <div class="party-compare">
+            <div class="party-box buyer">
+              <div class="party-role">Покупатель · Степанова Н.</div>
+              <p><b>СБР</b> — за резервирование на счёте до регистрации · готова внести 20,5 млн ₽</p>
+            </div>
+            <div class="party-box seller">
+              <div class="party-role">Продавец · Орлов К.</div>
+              <p><b>Аккредитив</b> — против сроков резерва СБР · хочет раскрытие ближе к регистрации</p>
+            </div>
+          </div>
+
+          <p class="wire-label">Доска / Агрегатор_расчётов</p>
+          <p class="wire-caption">Доска / Сценарии_способов_расчётов — сроки, комиссии, кто не согласен</p>
+          <div class="aggregator-grid">
+            <div class="aggregator-tile is-recommended">
+              <h4>СБР · рекомендован</h4>
+              <p class="tile-body">Автоперевод после регистрации · резерв на счёте</p>
+              <span class="tile-pill tile-pill-rec">Выбор агента</span>
+            </div>
+            <div class="aggregator-tile">
+              <h4>Аккредитив</h4>
+              <p class="tile-body">Покупатель за · продавец против сроков</p>
+              <span class="tile-pill tile-pill-dispute">Спор</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <p class="wire-label">Сценарий расчётов СБР</p>
+          <p class="wire-caption">Доска / Этапы_СБР · что произойдёт после выбора</p>
+          <ol class="sbr-steps">
+            <li class="sbr-step is-done">
+              <span class="sbr-step-num">1</span>
+              <div class="sbr-step-body">
+                <strong>Оформление условий расчётов</strong>
+                <span>Карточка / Шаг_СБР_Оформление · договор + параметры СБР</span>
+              </div>
+            </li>
+            <li class="sbr-step is-current">
+              <span class="sbr-step-num">2</span>
+              <div class="sbr-step-body">
+                <strong>Резервирование денег</strong>
+                <span>Карточка / Шаг_СБР_Резервирование_денег · покупатель вносит на счёт</span>
+              </div>
+            </li>
+            <li class="sbr-step">
+              <span class="sbr-step-num">3</span>
+              <div class="sbr-step-body">
+                <strong>Регистрация перехода права</strong>
+                <span>Карточка / Шаг_СБР_Регистрация_права · триггер для следующего шага</span>
+              </div>
+            </li>
+            <li class="sbr-step">
+              <span class="sbr-step-num">4</span>
+              <div class="sbr-step-body">
+                <strong>Автоматический перевод продавцу</strong>
+                <span>Карточка / Шаг_СБР_Автоперевод_продавцу · без ручного звонка в банк</span>
+              </div>
+            </li>
+          </ol>
+        </section>
+
+        <section class="card">
+          <p class="wire-label">Риски и ограничения</p>
+          <ul class="risk-list">
+            <li>Продавец не согласен на срок резервирования до регистрации</li>
+            <li>Банк не подтвердил лимит по СБР до 24 мая</li>
+            <li>Без фиксации способа — блокер подписания к сделке</li>
+          </ul>
+          <button type="button" class="btn btn-p" style="margin-top:14px">Предложить сторонам СБР</button>
+        </section>
+      </main>
+    </div>
+    <div class="page-view" data-view="signing" hidden>
+      <div class="signing-page">
+        <header class="signing-page-head">
+          <h1>Подписание документов</h1>
+          <p>Сессия 27 мая, 15:00 МСК · ДКП и заявление в Росреестр</p>
+        </header>
+
+        <section class="session-banner" aria-label="Статус сессии">
+          <div class="session-live"><span class="session-live-dot" aria-hidden="true"></span> Идёт сессия подписания</div>
+          <div class="session-banner-top">
+            <h2>Продавец подписывает ДКП</h2>
+            <span class="session-time">15:00 — сейчас · 12 минут</span>
+          </div>
+          <p class="session-banner-desc">Все участники в видео-комнате. Сессию ведёт менеджер М2 — Михайлова А. С.</p>
+          <div class="session-actions">
+            <button type="button" class="btn btn-p">Вернуться в комнату</button>
+            <button type="button" class="btn btn-secondary">Открыть ДКП</button>
+          </div>
+        </section>
+
+        <div class="signing-layout">
+          <div class="signing-col">
+            <section>
+              <h2 class="signing-section-title">Документы на подписание</h2>
+              <div class="doc-card is-current">
+                <div class="doc-card-head">
+                  <div>
+                    <h3>Договор купли-продажи</h3>
+                    <p class="doc-meta">12 400 000 ₽ · СБР № 12345</p>
+                  </div>
+                  <span class="doc-badge doc-badge-cur">Текущий документ</span>
+                </div>
+                <div class="doc-parties">
+                  <div>
+                    <div class="doc-party-k">Покупатель</div>
+                    <div class="doc-party-v ok">✓ Подписан в 15:08</div>
+                  </div>
+                  <div>
+                    <div class="doc-party-k">Продавец</div>
+                    <div class="doc-party-v cur">● Подписывает сейчас</div>
+                  </div>
+                </div>
+              </div>
+              <div class="doc-card" style="margin-top:10px">
+                <div class="doc-card-head">
+                  <div>
+                    <h3>Заявление в Росреестр</h3>
+                    <p class="doc-meta">подписывается обеими сторонами</p>
+                  </div>
+                  <span class="doc-badge doc-badge-wait">Ожидает</span>
+                </div>
+                <p class="doc-note">Откроется автоматически после подписания ДКП обеими сторонами</p>
+              </div>
+            </section>
+
+            <section class="card" style="padding:14px 16px">
+              <h2 class="signing-section-title">Кто в комнате</h2>
+              <div class="room-list">
+                <div class="room-person">
+                  <div class="room-av">ПК</div>
+                  <div>
+                    <div class="room-name">Петров К. С. <span class="room-role">· Покупатель</span></div>
+                    <div class="room-status ok">В комнате с 15:02 · ДКП подписан</div>
+                  </div>
+                </div>
+                <div class="room-person">
+                  <div class="room-av">ИЕ</div>
+                  <div>
+                    <div class="room-name">Иванова Е. А. <span class="room-role">· Продавец</span></div>
+                    <div class="room-status cur">В комнате с 14:58 · вводит код УКЭП</div>
+                  </div>
+                </div>
+                <div class="room-person">
+                  <div class="room-av">МА</div>
+                  <div>
+                    <div class="room-name">Михайлова А. С. <span class="room-role">· Менеджер М2</span></div>
+                    <div class="room-status">Ведёт сессию</div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <aside class="signing-col">
+            <section class="card" style="padding:14px 16px">
+              <h2 class="signing-section-title">Прогресс сессии</h2>
+              <ol class="progress-steps">
+                <li class="progress-step is-done">
+                  <span class="progress-mark">✓</span>
+                  <div><strong>Идентификация сторон</strong><span>15:00 — 15:05</span></div>
+                </li>
+                <li class="progress-step is-done">
+                  <span class="progress-mark">✓</span>
+                  <div><strong>ДКП подписан покупателем</strong><span>15:08</span></div>
+                </li>
+                <li class="progress-step is-current">
+                  <span class="progress-mark">●</span>
+                  <div><strong>ДКП подписывается продавцом</strong><span>сейчас</span></div>
+                </li>
+                <li class="progress-step is-pend">
+                  <span class="progress-mark">○</span>
+                  <div><strong>Заявление в РР подписывается обеими</strong></div>
+                </li>
+                <li class="progress-step is-pend">
+                  <span class="progress-mark">○</span>
+                  <div><strong>Документы передаются в Росреестр</strong></div>
+                </li>
+              </ol>
+            </section>
+
+            <section class="signing-summary-card">
+              <h2 class="signing-section-title">Сводка</h2>
+              <div class="signing-summary-row">
+                <span class="signing-summary-k">Длительность</span>
+                <span class="signing-summary-v">12 минут</span>
+              </div>
+              <div class="signing-summary-row">
+                <span class="signing-summary-k">Прогноз окончания</span>
+                <span class="signing-summary-v">~ 15:30</span>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </div>
+    </div>
+    <div class="page-view" data-view="registration" hidden>
+      <div class="reg-page">
+        <header class="reg-page-head">
+          <h1>Регистрация в Росреестре</h1>
+          <p>Электронная подача · переход права · Хорошёвское ш., 12 · дистанционная сделка</p>
+        </header>
+
+        <div class="reg-top-row">
+          <section class="reg-status-hero is-warn" aria-label="Главный статус регистрации">
+            <div class="reg-status-eyebrow">Статус заявки · KUVI-20260528-118427</div>
+            <h2>Приостановлена — нужно исправление</h2>
+            <p class="reg-status-human">
+              Росреестр принял пакет, но остановил регистрацию: в заявлении не хватает подтверждённого
+              согласия супруги продавца. Пока это не исправлено, переход права не завершится.
+            </p>
+            <div class="reg-meta-grid">
+              <div class="reg-meta-item">
+                <div class="reg-meta-k">Номер заявления</div>
+                <div class="reg-meta-v" style="font-family:var(--mono);font-size:12px">77:08:0003012:8821-77/052/2026-118427</div>
+              </div>
+              <div class="reg-meta-item">
+                <div class="reg-meta-k">Подача</div>
+                <div class="reg-meta-v">28.05.2026, 11:42</div>
+              </div>
+              <div class="reg-meta-item">
+                <div class="reg-meta-k">Плановое завершение</div>
+                <div class="reg-meta-v">04.06.2026</div>
+              </div>
+              <div class="reg-meta-item">
+                <div class="reg-meta-k">Причина</div>
+                <div class="reg-meta-v">Нет действующего согласия супруги на отчуждение</div>
+              </div>
+              <div class="reg-meta-item">
+                <div class="reg-meta-k">Дата</div>
+                <div class="reg-meta-v">29.05.2026, 09:18</div>
+              </div>
+              <div class="reg-meta-item">
+                <div class="reg-meta-k">Что исправить</div>
+                <div class="reg-meta-v">Загрузить согласие супруги в корректном формате</div>
+              </div>
+            </div>
+            <div class="reg-status-actions">
+              <button type="button" class="btn btn-p">Запросить согласие и повторную подачу</button>
+              <button type="button" class="btn btn-secondary">Текст продавцу</button>
+            </div>
+          </section>
+
+          <aside class="reg-forecast-aside" aria-label="Прогнозы">
+            <section class="reg-signal-card is-mini" aria-label="Прогноз завершения регистрации">
+              <h3>Прогноз завершения</h3>
+              <div class="reg-forecast-rows">
+                <div class="reg-forecast-row">
+                  <span class="k">План</span>
+                  <span class="v">04.06.2026</span>
+                </div>
+                <div class="reg-forecast-row">
+                  <span class="k">С подачи</span>
+                  <span class="v">2 дня</span>
+                </div>
+              </div>
+              <span class="reg-forecast-badge risk">Риск задержки · прогноз</span>
+            </section>
+            <section class="reg-signal-card is-mini" aria-label="Прогноз раскрытия СБР">
+              <h3>Прогноз СБР</h3>
+              <div class="reg-forecast-rows">
+                <div class="reg-forecast-row">
+                  <span class="k">Ожидание</span>
+                  <span class="v">~07.06</span>
+                </div>
+                <div class="reg-forecast-row">
+                  <span class="k">После</span>
+                  <span class="v">Регистрации</span>
+                </div>
+              </div>
+              <span class="reg-forecast-badge wait">Ждём регистрацию</span>
+            </section>
+          </aside>
+        </div>
+
+        <div class="reg-layout">
+          <div class="reg-col">
+            <section class="card" style="padding:14px 16px">
+              <h2 class="reg-section-title">Пакет на регистрацию</h2>
+              <div class="pkg-list">
+                <div class="pkg-item">
+                  <div class="pkg-item-head">
+                    <strong>Договор купли-продажи</strong>
+                    <span class="pkg-tag pkg-tag-ok">Валиден</span>
+                  </div>
+                  Подписи покупателя и продавца (УКЭП) · проверка пройдена
+                </div>
+                <div class="pkg-item is-invalid">
+                  <div class="pkg-item-head">
+                    <strong>Согласие супруги продавца</strong>
+                    <span class="pkg-tag pkg-tag-bad">Невалидно</span>
+                  </div>
+                  Скан загружен, но не совпадает с требованиями Росреестра · нужна повторная загрузка
+                </div>
+                <div class="pkg-item">
+                  <div class="pkg-item-head">
+                    <strong>Заявление на регистрацию</strong>
+                    <span class="pkg-tag pkg-tag-warn">Ждёт обновления</span>
+                  </div>
+                  Переотправится после исправления согласия супруги
+                </div>
+                <div class="pkg-item">
+                  <div class="pkg-item-head">
+                    <strong>Документ об оплате госпошлины</strong>
+                    <span class="pkg-tag pkg-tag-ok">Валиден</span>
+                  </div>
+                  Квитанция принята · повторно не требуется
+                </div>
+              </div>
+              <p class="note" style="margin:12px 0 0;font-size:11px">
+                Для повторной отправки: новый скан согласия супруги + обновлённое заявление (платформа соберёт автоматически).
+              </p>
+            </section>
+          </div>
+
+          <div class="reg-col">
+            <section class="reg-signal-card reg-events-col" aria-label="Ожидаемые события">
+              <h3>Ожидаемые события</h3>
+              <ul class="reg-event-list">
+                <li class="reg-event-item">
+                  <span class="reg-event-dot risk" aria-hidden="true"></span>
+                  <div class="reg-event-body">
+                    <strong>Есть риск задержки регистрации</strong>
+                    <span>Приостановка сдвигает плановый срок · пока не загружено согласие супруги</span>
+                    <span class="reg-event-when">Ожидаем сейчас · прогноз</span>
+                  </div>
+                </li>
+                <li class="reg-event-item">
+                  <span class="reg-event-dot soon" aria-hidden="true"></span>
+                  <div class="reg-event-body">
+                    <strong>Следующий шаг скоро станет доступен</strong>
+                    <span>Повторная подача в Росреестр после загрузки согласия</span>
+                    <span class="reg-event-when">Как только документ пройдёт проверку</span>
+                  </div>
+                </li>
+                <li class="reg-event-item">
+                  <span class="reg-event-dot hot" aria-hidden="true"></span>
+                  <div class="reg-event-body">
+                    <strong>Ожидается раскрытие СБР</strong>
+                    <span>После регистрации перехода права · ESC-8841201</span>
+                    <span class="reg-event-when">Прогноз ~07.06.2026 · зависит от повторной подачи</span>
+                  </div>
+                </li>
+                <li class="reg-event-item">
+                  <span class="reg-event-dot pend" aria-hidden="true"></span>
+                  <div class="reg-event-body">
+                    <strong>Регистрация близка к завершению</strong>
+                    <span>Станет актуально после снятия приостановки и повторного рассмотрения</span>
+                    <span class="reg-event-when">Пока не применимо</span>
+                  </div>
+                </li>
+              </ul>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    </div>
+  </div>
+
+  <script>
+    const PAGE_TITLES = {
+      deals: 'Все сделки · М2',
+      overview: 'Обзор сделки · М2',
+      participants: 'Участники сделки · М2',
+      payments: 'Расчёты · М2',
+      signing: 'Подписание · М2',
+      registration: 'Регистрация в Росреестре · М2',
+      scenario: 'Сценарий сделки · М2',
+    };
+    const WORKSPACE_PAGES = ['overview', 'participants', 'payments', 'signing', 'registration', 'scenario'];
+
+    function setWorkspaceMode(on) {
+      const shell = document.getElementById('app-shell');
+      shell.classList.toggle('in-workspace', on);
+      document.getElementById('deal-summary').hidden = !on;
+      shell.querySelectorAll('.deal-nav a[data-page]').forEach(a => {
+        a.classList.toggle('nav-muted', !on);
+      });
+    }
+
+    function showPage(id) {
+      if (WORKSPACE_PAGES.includes(id)) setWorkspaceMode(true);
+      if (id === 'deals') setWorkspaceMode(false);
+
+      const dealsLink = document.querySelector('.nav-deals-link');
+      if (dealsLink) {
+        dealsLink.classList.toggle('is-active', id === 'deals');
+        if (id === 'deals') dealsLink.setAttribute('aria-current', 'page');
+        else dealsLink.removeAttribute('aria-current');
+      }
+
+      document.querySelectorAll('.deal-nav a[data-page]').forEach(a => {
+        const on = WORKSPACE_PAGES.includes(id) && a.dataset.page === id;
+        a.classList.toggle('is-active', on);
+        if (on) a.setAttribute('aria-current', 'page');
+        else a.removeAttribute('aria-current');
+      });
+      document.querySelectorAll('.page-view').forEach(v => {
+        const on = v.dataset.view === id;
+        v.classList.toggle('is-active', on);
+        v.hidden = !on;
+      });
+      document.title = PAGE_TITLES[id] || PAGE_TITLES.overview;
+    }
+
+    function openDeal() {
+      setWorkspaceMode(true);
+      showPage('overview');
+    }
+
+    function showTab(id) {
+      document.querySelectorAll('.side-tab').forEach(t => t.classList.toggle('on', t.dataset.tab === id));
+      document.querySelectorAll('.side-pane').forEach(p => p.classList.toggle('on', p.dataset.pane === id));
+    }
+
+    document.querySelectorAll('[data-page]').forEach(el => {
+      el.addEventListener('click', e => {
+        e.preventDefault();
+        const id = el.dataset.page;
+        if (WORKSPACE_PAGES.includes(id) && !document.getElementById('app-shell').classList.contains('in-workspace')) {
+          openDeal();
+          if (id !== 'overview') showPage(id);
+          return;
+        }
+        showPage(id);
+      });
+    });
+    document.querySelectorAll('[data-open-deal]').forEach(el => {
+      el.addEventListener('click', e => { e.preventDefault(); openDeal(); });
+    });
+    document.querySelectorAll('.filters .chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('.filters .chip').forEach(c => c.classList.remove('is-active'));
+        chip.classList.add('is-active');
+      });
+    });
+    document.querySelectorAll('[data-tab]').forEach(el => {
+      el.addEventListener('click', () => showTab(el.dataset.tab));
+    });
+
+    showPage('overview');
+  </script>
+</body>
+</html>
